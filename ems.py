@@ -12,6 +12,7 @@ import xlrd
 from openpyxl import Workbook
 import pathlib
 import database
+from main import HomePage
 
 
 def upload_image():
@@ -88,7 +89,7 @@ def update_employee():
         treeview_data()
         
         try:
-            img.save("D:\\NAM BA\\Python\\StudentManagement2\\img\\"+ idEntry.get() +".png")
+            img.save("D:\\StudentManagement2\\img\\"+ idEntry.get() +".png")
             
             messagebox.showinfo("Success","Image saved")
             
@@ -126,7 +127,7 @@ def selection(event):
         salaryEntry.insert(0, row[5])
         
         try : 
-            show_image('D:\\NAM BA\\Python\\StudentManagement2\\img\\' + idEntry.get() + '.png')
+            show_image('D:\\StudentManagement2\\img\\' + idEntry.get() + '.png')
         except:
             pass
         
@@ -143,7 +144,7 @@ def clear():
     salaryEntry.delete(0, END)
     roleBox.set("(none)")
     genderBox.set("(none)")
-    show_image('D:\\NAM BA\\Python\\StudentManagement2\\img\\default.png')
+    show_image('D:\\StudentManagement2\\img\\default.png')
     
 
 def treeview_data():
@@ -182,7 +183,7 @@ def add_employee():
         database.insert(idEntry.get(), nameEntry.get(),phoneEntry.get(), roleBox.get(),genderBox.get(), salaryEntry.get())
         treeview_data()
         try:
-            img.save("D:\\NAM BA\\Python\\StudentManagement2\\img\\"+ idEntry.get() +".png")
+            img.save("D:\\StudentManagement2\\img\\"+ idEntry.get() +".png")
             messagebox.showinfo("Success","Image saved")
         except:
             pass
@@ -203,6 +204,12 @@ def show_image(file_name): # no usage
     
     lbl.config(image=photo2)
     lbl.image=photo2
+
+def go_back_to_home():
+        """Trở lại trang chủ HomePage"""
+        window.destroy()  # Đóng trang quản lý sinh viên
+        from main import HomePage  # Nhập khẩu trong hàm để tránh vòng tròn
+        HomePage().run() 
 
 window = CTk()
 window.geometry("1140x480+100+100")
@@ -227,7 +234,7 @@ f = CTkFrame(iframe ,
 f.place(x=80,y=0)
 
 # Mở hình ảnh bằng Pillow
-img = Image.open('D:\\NAM BA\\Python\\StudentManagement2\\img\\default.png')
+img = Image.open('D:\\StudentManagement2\\img\\default.png')
 
 # Thay đổi kích thước hình ảnh
 resized_image = img.resize((150, 150))
@@ -484,9 +491,57 @@ clearButton=CTkButton(buttonFrame,
                       command=clear)
 clearButton.place(x=15,y=210)
 
+backButton=CTkButton(buttonFrame,
+                     text="Back",
+                     font=('arial',15,'bold'),
+                     width=175,
+                     corner_radius=15,
+                     command=go_back_to_home)
+backButton.place(x=15,y=260)
+
+# Đọc danh sách khóa học đã đăng ký của sinh viên
+def show_registered_courses():
+    """Hiển thị danh sách khóa học đã đăng ký của sinh viên được chọn"""
+    if not selected_item_save:
+        messagebox.showerror('Error', 'Please select a student first', parent=window)
+        return
+
+    student_id = selected_item_save[0]  
+
+    courses = database.get_courses_for_employee(student_id)
+
+    # Tạo cửa sổ mới hiển thị khóa học đã đăng ký
+    top = Toplevel(window)
+    top.geometry("400x300")
+    top.title("Khóa học đã đăng ký")
+
+    # Tạo Treeview để hiển thị danh sách khóa học
+    course_tree = ttk.Treeview(top, columns=("ID", "Tên khóa học", "Mô tả"), show="headings")
+    course_tree.heading("ID", text="ID")
+    course_tree.heading("Tên khóa học", text="Tên khóa học")
+    course_tree.heading("Mô tả", text="Mô tả")
+    course_tree.pack(pady=20)
+
+    course_tree.column("ID", width=50, anchor="center")
+    course_tree.column("Tên khóa học", width=600, anchor="w")
+    course_tree.column("Mô tả", width=1500, anchor="w")  
+
+    # Hiển thị danh sách khóa học đã đăng ký
+    for course in courses:
+        course_tree.insert("", END, values=course)
+
+    # Thêm nút đóng cửa sổ
+    CTkButton(top, text="Đóng", command=top.destroy).pack(pady=10)
+
+courseButton = CTkButton(buttonFrame,
+                         text="Khóa học đã đăng ký",
+                         font=('arial', 15, 'bold'),
+                         width=175,
+                         corner_radius=15,
+                         command=show_registered_courses)
+courseButton.place(x=15, y=310)
 
 
-# print(type(phone.get()))
 
 window.bind('<ButtonRelease>',selection)
 
